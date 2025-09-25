@@ -1,0 +1,7 @@
+jenkins:
+    systemMessage: "Jenkins (Docker fallback) - configured by JCasC"
+        numExecutors: 0
+        unclassified:
+            location:
+                  url: "http://3.90.219.95:8080"
+                    

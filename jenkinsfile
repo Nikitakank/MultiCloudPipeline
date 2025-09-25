@@ -1,0 +1,78 @@
+pipeline {
+  agent { label 'infra' } // matches the label defined in JCasC
+
+  environment {
+    AWS_REGION = 'us-east-1'
+    TF_DIR = 'terraform'
+    ANSIBLE_DIR = 'ansible'
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Terraform Init & Plan') {
+      steps {
+        container('tools') {
+          dir("${env.TF_DIR}") {
+            sh '''
+              terraform init -input=false
+              terraform validate || true
+              terraform plan -out=tfplan -input=false
+            '''
+          }
+        }
+      }
+    }
+
+    stage('Terraform Apply') {
+      steps {
+        input message: "Apply terraform? (manual approval)", ok: "Apply"
+        container('tools') {
+          dir("${env.TF_DIR}") {
+            sh 'terraform apply -auto-approve tfplan'
+          }
+        }
+      }
+    }
+
+    stage('Run Ansible') {
+      steps {
+        container('tools') {
+          dir("${env.ANSIBLE_DIR}") {
+            // Assuming terraform outputs include the host(s) into inventory
+            sh '''
+              # Generate inventory from terraform outputs if necessary
+              # Example: terraform output -raw jenkins_public_ip > inventory.ini
+              ansible-playbook -i inventory.ini playbook.yml --ssh-extra-args='-o StrictHostKeyChecking=no'
+            '''
+          }
+        }
+      }
+    }
+
+    stage('Deploy App to K8s (example)') {
+      steps {
+        container('tools') {
+          sh '''
+            # Use kubectl (kubeconfig can be from K8s cluster or from terraform outputs)
+            echo "Deploying app (example)"
+          '''
+        }
+      }
+    }
+  }
+
+  post {
+    success {
+      echo 'Pipeline completed successfully'
+    }
+    failure {
+      echo 'Pipeline failed'
+    }
+  }
+}
+

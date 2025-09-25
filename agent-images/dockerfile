@@ -1,0 +1,42 @@
+# Start from an image that has terraform preinstalled (or install it)
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y \
+    curl \
+    unzip \
+    git \
+    python3 \
+    python3-pip \
+    ssh \
+    ca-certificates \
+    gnupg \
+    lsb-release \
+    apt-transport-https \
+    jq \
+    bash \
+ && rm -rf /var/lib/apt/lists/*
+
+# Install Terraform
+ARG TERRAFORM_VERSION=1.6.0
+RUN curl -fsSL -o /tmp/terraform.zip "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip" \
+ && unzip /tmp/terraform.zip -d /usr/local/bin \
+ && rm /tmp/terraform.zip
+
+# Install kubectl
+ARG KUBECTL_VERSION=v1.29.0
+RUN curl -LO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
+ && install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl \
+ && rm kubectl
+
+# Install awscli v2
+RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "/tmp/awscliv2.zip" \
+ && apt-get update && apt-get install -y unzip \
+ && unzip /tmp/awscliv2.zip -d /tmp && /tmp/aws/install && rm -rf /tmp/*
+
+# Install Ansible
+RUN pip3 install --no-cache ansible==8.4.0 boto3
+
+# Add Jenkins inbound agent healthcheck entrypoint (jenkins agent uses 'cat' by default)
+ENTRYPOINT ["cat"]
+

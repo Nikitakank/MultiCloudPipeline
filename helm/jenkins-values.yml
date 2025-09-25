@@ -1,0 +1,39 @@
+controller:
+    image: "jenkins/jenkins:lts"
+        tag: "lts"
+            adminUser: "admin"
+                adminPassword: "CHANGE_ME" # Replace or use kubernetes secret
+                    installPlugins:
+                          - kubernetes:1.39.0
+                                - workflow-aggregator:2.6
+                                      - configuration-as-code:1.72
+                                            - credentials-binding:1.27
+                                                  - docker-workflow:1.27
+                                                        - git:4.11.3
+                                                              - plain-credentials:1.8
+
+                                                                  JCasC:
+                                                                        configScripts:
+                                                                                jcasc-1: |-
+                                                                                          jenkins:
+                                                                                                      systemMessage: "Configured by JCasC"
+                                                                                                                  numExecutors: 0
+
+                                                                                                                      resources:
+                                                                                                                            requests:
+                                                                                                                                    cpu: "500m"
+                                                                                                                                            memory: "1Gi"
+                                                                                                                                                  limits:
+                                                                                                                                                          cpu: "1"
+                                                                                                                                                                  memory: "2Gi"
+
+                                                                                                                                                                  agent:
+                                                                                                                                                                      enabled: false
+
+                                                                                                                                                                      persistence:
+                                                                                                                                                                          enabled: true
+                                                                                                                                                                              size: 10Gi
+
+                                                                                                                                                                              service:
+                                                                                                                                                                                  type: LoadBalancer
+
